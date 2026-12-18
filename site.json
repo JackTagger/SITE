@@ -1,0 +1,121 @@
+{
+  "_readme": "Редактируйте только тексты внутри кавычек. Запятые и скобки не трогайте. После правки запустите update_content.bat (если открываете сайт с диска) и обновите страницу.",
+  "site": {
+    "name": "Маменко Никита Сергеевич",
+    "role": "Senior 3D Artist",
+    "bio": [
+      "Я тот случай, когда у человека получается сочетать в работе хобби, а в хобби — работу. Больше 10 лет занимаюсь 3D-графикой. Моя страсть — это архитектурная визуализация в любой её форме.",
+      "В свободное время изучаю языки программирования, на данный момент это C# и Python. Люблю учиться и учить других чему-то сложному и интересному!"
+    ],
+    "contacts": [
+      {
+        "type": "telegram",
+        "text": "@NikMoreToETH",
+        "href": "https://t.me/NikMoreToETH"
+      },
+      {
+        "type": "mail",
+        "text": "skey_5@mail.ru",
+        "href": "mailto:skey_5@mail.ru"
+      }
+    ]
+  },
+  "sections": {
+    "video": {
+      "title": "3D Video",
+      "desc": "Анимации, ролики и кинематографика, созданные по классическому пайплайну с использованием 3ds Max и популярных рендер-движков Corona или V-Ray.",
+      "skills": [
+        "3ds Max",
+        "Corona",
+        "V-Ray",
+        "Anima",
+        "After Effects",
+        "Fusion",
+        "Photoshop",
+        "DaVinci Resolve"
+      ],
+      "stack": [
+        "Animation",
+        "FX",
+        "Rendering",
+        "Compositing",
+        "Post-production"
+      ]
+    },
+    "neuro": {
+      "title": "Neuro Video",
+      "desc": "Видеофильмы для соцсетей, созданные с помощью классического 3D-рендеринга и нейроинструментов.",
+      "skills": [
+        "Runway",
+        "Kling",
+        "Veo",
+        "Seedance",
+        "3ds Max",
+        "Corona",
+        "ComfyUI"
+      ],
+      "stack": [
+        "Prompting",
+        "Image-to-video",
+        "Video-to-video",
+        "Style control",
+        "Photoshop",
+        "Post-production",
+        "Compositing"
+      ]
+    },
+    "uevideo": {
+      "title": "Unreal Engine Video",
+      "desc": "Ролики и синематики, сделанные исключительно в Unreal Engine.",
+      "skills": [
+        "Unreal Engine 5",
+        "3ds Max",
+        "Sequencer",
+        "Lumen",
+        "Nanite"
+      ],
+      "stack": [
+        "Cinematics",
+        "Real-time lighting",
+        "Lumen",
+        "Path-Tracing",
+        "Post-production",
+        "Compositing"
+      ]
+    },
+    "ueinter": {
+      "title": "Unreal Engine Interactives",
+      "desc": "Интерактивные сцены и демо, созданные в Unreal Engine.",
+      "skills": [
+        "Unreal Engine 5",
+        "Substance 3D Painter",
+        "Blueprints",
+        "Pixel Streaming"
+      ],
+      "stack": [
+        "Interactive scenes",
+        "Optimization",
+        "Packaging"
+      ]
+    },
+    "static": {
+      "title": "Static Renders",
+      "desc": "Статичные изображения, созданные по классическому пайплайну с использованием 3ds Max и популярных рендер-движков Corona или V-Ray.",
+      "skills": [
+        "3ds Max",
+        "Substance 3D Painter",
+        "Corona",
+        "V-Ray",
+        "Photoshop"
+      ],
+      "stack": [
+        "Hard surface",
+        "Sculpting",
+        "Texturing",
+        "Rendering",
+        "Lighting",
+        "Look-dev"
+      ]
+    }
+  }
+}

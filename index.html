@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D Portfolio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#23262a; --panel:#2c3034; --line:#3d4247; --text:#e8e6e1; --muted:#9aa0a6; --accent:#7cc4d9;
+  --nav-w:400px; --info-w:340px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:'Archivo',system-ui,sans-serif;line-height:1.5;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hidden{display:none!important}
+
+/* Splash */
+#splash{position:fixed;inset:0;display:grid;place-items:center}
+#enter{width:min(260px,60vw);padding:36px 32px 42px;border-radius:152px;display:flex;flex-direction:column;align-items:center;gap:22px;
+  background:linear-gradient(180deg,#32373c,#282c30);border:1px solid #4a5056;
+  box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 14px 34px rgba(0,0,0,.35),0 2px 0 #1b1d20;
+  transition:transform .2s,box-shadow .2s,border-color .2s}
+#enter:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 20px 40px rgba(0,0,0,.4),0 0 0 4px rgba(124,196,217,.15)}
+#enter:active{transform:translateY(1px);box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 4px 10px rgba(0,0,0,.4)}
+#enter img{max-width:100%;max-height:120px;object-fit:contain}
+#enter .fallback{font-weight:800;font-size:2rem;letter-spacing:.05em}
+#enter .label{font-size:.9rem;color:var(--muted);border-top:1px solid var(--line);padding-top:12px;width:100%;text-align:center}
+#enter:hover .label{color:var(--accent)}
+
+/* App shell: content | nav (right) */
+#app{position:fixed;inset:0;display:grid;grid-template-columns:1fr var(--nav-w)}
+#view{overflow:hidden;min-width:0}
+nav{position:relative;z-index:6;border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:24px 0}
+nav .logo{padding:0 24px 24px;display:block;width:100%;text-align:left}
+nav .logo img{height:44px;max-width:100%;object-fit:contain}
+/* Кнопки меню = ярлыки папок: выступают из края панели, скруглены слева, при наведении и у активной выезжают ещё левее */
+nav button.item{--c:168,178,190;position:relative;isolation:isolate;display:flex;align-items:center;gap:12px;text-align:left;margin:0 -14px 8px -6px;padding:12px 30px 12px 34px;border-radius:14px 0 0 14px;color:rgba(232,230,225,.88);background:var(--panel);border:1px solid rgba(var(--c),.24);border-right:0;box-shadow:-3px 2px 8px rgba(0,0,0,.22);transition:color .2s,border-color .2s,transform .2s,box-shadow .2s}
+nav button.item::before{content:'';position:absolute;inset:0;border-radius:inherit;background:rgb(var(--c));opacity:.18;transition:opacity .2s;z-index:-1}
+nav button.item[data-key="home"]{--c:168,178,190}
+nav button.item[data-key="video"]{--c:236,170,140}
+nav button.item[data-key="neuro"]{--c:184,162,226}
+nav button.item[data-key="uevideo"]{--c:134,174,228}
+nav button.item[data-key="ueinter"]{--c:132,206,180}
+nav button.item[data-key="static"]{--c:226,200,134}
+nav button.item svg{color:rgb(var(--c));width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.item:hover{color:var(--text);border-color:rgba(var(--c),.42);transform:translateX(-10px);box-shadow:-6px 3px 12px rgba(0,0,0,.3)}
+nav button.item:hover::before{opacity:.28}
+nav button.item.active{color:#fff;border-color:rgba(var(--c),.75);transform:translateX(-10px)}
+nav button.item.active::before{opacity:.4}
+
+/* Home */
+#home{position:relative;height:100%;overflow:hidden}
+#home .homeScroll{position:absolute;inset:0;overflow:auto;display:flex;padding:48px;z-index:2}
+/* Общая рамка для фото и био: padding = отступ слева/сверху/снизу и справа, gap = расстояние между фото и био */
+#home .homeTop{margin:auto;display:flex;align-items:center;justify-content:center;gap:40px;flex-wrap:wrap;padding:32px;background:rgba(22,24,27,.74);border-radius:6px;border:1px solid rgba(255,255,255,.06);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+
+/* Галерея-фон на About: полосы одинаковой высоты едут поочерёдно влево и вправо, контент повторяется по кругу */
+#home .gbg{position:absolute;inset:0;overflow:hidden;background:#1a1c1f;z-index:0;pointer-events:none;user-select:none;-webkit-user-select:none}
+#home .grows{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+#home .gbg[data-ready="1"] .grows{opacity:1}
+#home .grow{position:relative;overflow:hidden}
+#home .gtrack{display:flex;width:max-content;height:100%;will-change:transform;animation-timing-function:linear;animation-iteration-count:infinite}
+#home .gt{flex:none;height:100%;margin-right:var(--gg,8px)}
+#home .gt img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+#home .gshade{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 75% at 42% 50%,rgba(18,20,22,.85),rgba(18,20,22,.46) 78%),rgba(18,20,22,.28)}
+@keyframes gl{to{transform:translate3d(-50%,0,0)}}
+@keyframes gr{from{transform:translate3d(-50%,0,0)}to{transform:translate3d(0,0,0)}}
+#home .photo{width:min(360px,80vw);aspect-ratio:3/4;background:var(--panel);border:1px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--muted)}
+#home .photo img{width:100%;height:100%;object-fit:cover}
+#home .bio{max-width:520px}
+#home h1{font-size:clamp(1rem,3vw,2rem);font-weight:800;line-height:1.1;margin-bottom:8px}
+#home .role{color:var(--accent);margin-bottom:24px;font-weight:600}
+#home p{color:#cfcdc8;margin-bottom:14px}
+
+#home .contacts{margin-top:32px;padding-top:24px;border-top:1px solid var(--line)}
+#home .contacts h3{font-size:.95rem;color:var(--muted);font-weight:600;margin-bottom:12px}
+#home .contacts .links{display:flex;flex-wrap:wrap;gap:12px}
+#home .contacts a{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;transition:border-color .2s,color .2s,transform .2s}
+#home .contacts a:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+#home .contacts svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav button.item.about{margin-bottom:22px}
+
+/* Section page: tiles left, info right */
+#section{height:100%;display:grid;grid-template-columns:1fr var(--info-w)}
+#main{overflow:auto;min-width:0;scrollbar-gutter:stable}
+#intro{padding:32px 32px 0;max-width:none}
+#intro h2{font-size:1.8rem;font-weight:800;line-height:1.15;margin-bottom:10px}
+#intro p{color:#cfcdc8;font-size:1.5rem}
+#tiles{padding:28px 32px 32px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;align-content:start}
+.tile{position:relative;aspect-ratio:16/10;background:var(--panel);overflow:hidden;border:1px solid var(--line);text-align:left;display:block}
+.tile img,.tile video{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.tile:hover img,.tile:hover video{transform:scale(1.04)}
+#tiles.justified{display:block}
+.jrow{display:flex;align-items:flex-start}
+.jcol{display:flex;flex-direction:column;flex:none}
+#tiles.pending{visibility:hidden}
+.justified .tile{flex:none;width:100%;aspect-ratio:auto;cursor:zoom-in;opacity:0;transition:opacity .4s}
+.justified .tile.ready{opacity:1}
+.justified .tile img{width:100%;height:100%;object-fit:cover}
+.tile .playicon{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.tile .playicon span{width:56px;height:56px;border-radius:50%;background:rgba(20,22,24,.6);border:1px solid rgba(255,255,255,.35);display:grid;place-items:center;transition:background .2s,transform .2s}
+.tile:hover .playicon span{background:var(--accent);transform:scale(1.08)}
+.tile .playicon svg{width:22px;height:22px;fill:#fff;margin-left:3px}
+.tile:hover .playicon svg{fill:#12181b}
+#lb .stage iframe.yt{width:min(100%,calc((100vh - 170px)*16/9));height:auto;aspect-ratio:16/9}
+#lb .bar a{color:var(--accent);font-size:.9rem;text-decoration:none}
+#lb .bar a:hover{text-decoration:underline}
+.tile .cap small{opacity:.7;margin-left:6px}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:24px 12px 10px;font-size:.85rem;background:linear-gradient(transparent,rgba(0,0,0,.7));opacity:0;transition:opacity .25s}
+.tile:hover .cap,.tile:focus-visible .cap{opacity:1}
+.tile .play{position:absolute;top:10px;right:10px;font-size:.75rem;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:3px}
+.empty{color:var(--muted);grid-column:1/-1;padding:24px;border:1px dashed var(--line)}
+#info{border-left:1px solid var(--line);padding:32px;overflow:auto}
+#info h3{font-size:.95rem;color:var(--muted);font-weight:600;margin:0 0 10px}
+#info .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}
+#info .chip{border:1px solid var(--line);padding:3px 11px;border-radius:999px;font-size:.85rem}
+
+/* Lightbox */
+#lb:not(.hidden){animation:fade .2s ease-out}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+#lb.gallery{padding-bottom:84px}
+#lb.gallery .stage img{max-height:calc(100vh - 132px);max-height:calc(100dvh - 132px);animation:pop .22s ease-out;box-shadow:0 10px 50px rgba(0,0,0,.5)}
+@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+#lb:not(.gallery) .arrow,#lb:not(.gallery) .bar{display:none}
+#lb .arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:64px;display:grid;place-items:center;color:var(--muted);border-radius:8px;transition:color .2s,background .2s}
+#lb .arrow:hover{color:var(--text);background:rgba(255,255,255,.06)}
+#lb .arrow svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#lb .prev{left:8px} #lb .next{right:8px}
+#lb .bar{position:absolute;left:0;right:0;bottom:0;height:72px;display:flex;align-items:center;justify-content:center;gap:18px;padding:0 24px}
+#lb .bar .t{font-weight:600} #lb .bar .y,#lb .bar .n{color:var(--muted);font-size:.9rem}
+#lb{position:fixed;inset:0;background:rgba(10,11,12,.94);display:grid;place-items:center;z-index:10;padding:48px}
+#lb .stage{max-width:100%;max-height:100%;display:grid;place-items:center;width:100%;height:100%}
+#lb img,#lb video{max-width:100%;max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px);object-fit:contain}
+#lb iframe{width:100%;height:100%;border:0;background:#000}
+#lb .close{position:absolute;top:14px;right:18px;font-size:2rem;line-height:1;color:var(--muted);padding:4px 10px}
+#lb .close:hover{color:var(--text)}
+
+@media(max-width:900px){
+  body{overflow:auto}
+  #app{grid-template-columns:1fr;grid-template-rows:1fr auto;position:static;min-height:100%}
+  nav{order:-1;flex-direction:row;flex-wrap:wrap;border-left:0;border-bottom:1px solid var(--line);padding:8px}
+  nav .logo{display:none}
+  nav button.item,nav button.item.about{padding:8px 12px;margin:0 4px 4px;border-radius:8px;border-right:1px solid rgba(var(--c),.24);box-shadow:none}
+  nav button.item:hover,nav button.item.active{transform:none}
+  #section{grid-template-columns:1fr;height:auto}
+  #info{order:-1;border-left:0;border-bottom:1px solid var(--line)}
+  #main{overflow:visible}
+  #home{height:auto;min-height:100vh}
+  #home .homeScroll{position:relative;inset:auto;min-height:100vh;padding:24px 16px}
+  #home .homeTop{padding:20px;gap:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ============ НАСТРОЙКИ САЙТА: редактируйте здесь ============ -->
+<script>
+const SITE = {
+  // name, role, bio, contacts и тексты разделов теперь лежат в site.json (рядом с index.html)
+  name: "", role: "", bio: [], contacts: [],
+  photo: "photo.jpg",          // положите фото в корень Portfolio_Site
+  logo: "logo.png",
+  patternHeight: 620,          // высота «блока» в паттерн-сетке (видео): больше = крупнее
+  rowHeight: 440,              // желаемая высота ряда плитки (px). Больше число = крупнее плитки
+};
+
+/* Тексты разделов (title, desc, skills, stack) лежат в site.json.
+   Папки внутри Content. Необязательные настройки раздела: size (размер плитки, высота блока в px),
+   layout: "pattern" | "rows".
+ Для каждой работы укажите имя файла (лежит в этой папке).
+   Interactives: укажите папку билда (внутри должен быть index.html, т.е. HTML5-сборка)
+   и по желанию thumb — картинку превью в той же папке билда. */
+const SECTIONS = {
+  static: {
+    label: "Static Renders", folder: "Content/Static", type: "image",
+    items: [
+      // { file: "render_01.jpg", title: "Название работы" },
+    ]
+  },
+  video: {
+    label: "3D Video", folder: "Content/Video", type: "youtube",
+    size: 800,
+    items: [
+      // { file: "reel_01.mp4", title: "Showreel" },
+    ]
+  },
+  uevideo: {
+    label: "Unreal Engine Video", folder: "Content/UEvideo", type: "youtube",
+    size: 800,
+    items: [
+      // { file: "cinematic_01.mp4", title: "Cinematic" },
+    ]
+  },
+  ueinter: {
+    label: "Unreal Engine Interactives", folder: "Content/UEIntreractives", type: "youtube",
+    items: [
+      // для HTML5-сборки вместо YouTube: type: "interactive" и { folder: "Demo_01", title: "Demo", thumb: "thumb.jpg" }
+    ]
+  },
+  neuro: {
+    label: "Neuro Video", folder: "Content/Neuro-video", type: "youtube",
+    size: 1000,
+    items: []
+  }
+};
+</script>
+<!-- ============================================================ -->
+<script src="Content/manifest.js"></script>
+
+<div id="splash">
+  <button id="enter" aria-label="Интерактивное Портфолио"></button>
+</div>
+
+<div id="app" class="hidden">
+  <main id="view"></main>
+  <nav id="nav"></nav>
+</div>
+
+<div id="lb" class="hidden" role="dialog" aria-modal="true">
+  <button class="close" aria-label="Закрыть">&times;</button>
+  <button class="arrow prev" aria-label="Назад"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <div class="stage"></div>
+  <button class="arrow next" aria-label="Далее"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <div class="bar"><span class="t"></span><span class="y"></span><span class="n"></span><a class="o" target="_blank" rel="noopener" hidden>YouTube</a></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const enc = p => p.split('/').map(encodeURIComponent).join('/');
+const nameOf = f => f.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+
+// Имя файла: S_1_2026_Name -> {n:1, year:2026, title:'Name'}
+function parseName(file) {
+  const base = file.replace(/\.[^.]+$/, '');
+  const p = base.split('_');
+  if (p.length >= 4 && /^\d+$/.test(p[1]) && /^\d{4}$/.test(p[2]))
+    return { file, n: +p[1], year: +p[2], title: p.slice(3).join(' ') };
+  return { file, n: 0, year: 0, title: base.replace(/_/g, ' ') };
+}
+// Имя обложки: V_1_<ID>.jpg или V_1_2026_Title_<ID>.jpg, где ID = 11 символов после v= в ссылке YouTube
+function parseYT(file) {
+  const base = file.replace(/\.[^.]+$/, '');
+  if (!/\.(jpe?g|png|webp)$/i.test(file) || base.length < 14 || base[base.length - 12] !== '_') return null;
+  const id = base.slice(-11);
+  if (!/^[\w-]{11}$/.test(id)) return null;
+  const r = base.slice(0, -12).split('_');
+  const n = /^\d+$/.test(r[1] || '') ? +r[1] : 0;
+  let k = 2, year = 0;
+  if (/^\d{4}$/.test(r[2] || '')) { year = +r[2]; k = 3; }
+  const title = r.slice(k).join(' ') || ('Video ' + n);
+  return { file, yt: id, n, year, title };
+}
+function getItems(key, s) {
+  if (s.items.length) return s.items;
+  if (s.type === 'youtube') {
+    const fs = (window.CONTENT && window.CONTENT[key]) || [];
+    return fs.map(parseYT).filter(Boolean).sort((a, b) => b.year - a.year || b.n - a.n);
+  }
+  if (s.type !== 'image') return [];
+  const files = (window.CONTENT && window.CONTENT[key]) || [];
+  return files.map(parseName).sort((a, b) => b.year - a.year || b.n - a.n || a.title.localeCompare(b.title));
+}
+
+// Splash
+function logoImg(h) {
+  const i = new Image(); i.src = SITE.logo; i.alt = SITE.name;
+  i.onerror = () => i.replaceWith(el('span', 'fallback', esc(SITE.name || 'Portfolio')));
+  return i;
+}
+$('#enter').append(logoImg(), el('span', 'label', 'Интерактивное Портфолио'));
+
+// Nav
+normalize();
+const nav = $('#nav');
+const logoBtn = el('button', 'logo'); logoBtn.appendChild(logoImg()); logoBtn.onclick = () => go('home');
+nav.appendChild(logoBtn);
+const ICONS = {
+  about: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/>',
+  telegram: '<path d="M21 4L3 11l6 2.500L11.500 20l3-4.500L19 19z"/><path d="M9 13.500l10-9"/>',
+  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+  static: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/>',
+  video: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9h18M8 5l-2 4M14 5l-2 4M20 5l-2 4"/>',
+  uevideo: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M10 8.5v3l3-1.5zM8 20h8M12 16v4"/>',
+  neuro: '<circle cx="5" cy="7" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="7" r="2"/><circle cx="19" cy="17" r="2"/><path d="M7 7.600l3.200 3M7 16.400l3.200-3M14 10.800l3.200-2.800M14 13.200l3.200 2.800"/>',
+  ueinter: '<path d="M6 8h12a3 3 0 0 1 3 3.2l-.6 4.5a2 2 0 0 1-3.4 1.2L15 15H9l-2 1.9a2 2 0 0 1-3.4-1.2L3 11.200A3 3 0 0 1 6 8z"/><path d="M8 10.500v3M6.500 12h3M16 11.500h.01M18 13h.01"/>'
+};
+// Порядок вкладок в боковом меню (About всегда первый)
+const NAV_ORDER = ['video', 'neuro', 'uevideo', 'ueinter', 'static'];
+const aboutBtn = el('button', 'item about', `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.about}</svg><span>About</span>`);
+aboutBtn.dataset.key = 'home'; aboutBtn.onclick = () => go('home'); nav.appendChild(aboutBtn);
+[...NAV_ORDER, ...Object.keys(SECTIONS).filter(k => !NAV_ORDER.includes(k))].filter(k => SECTIONS[k]).forEach(key => {
+  const s = SECTIONS[key];
+  const b = el('button', 'item', `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[key] || ''}</svg><span>${esc(s.label)}</span>`); b.dataset.key = key; b.onclick = () => go(key); nav.appendChild(b);
+});
+
+function go(key) { location.hash = key; }
+
+function renderHome() {
+  const h = el('section'); h.id = 'home';
+  const ph = el('div', 'photo');
+  const img = new Image(); img.src = SITE.photo; img.alt = SITE.name;
+  img.onerror = () => { ph.textContent = 'Добавьте ' + SITE.photo; };
+  ph.appendChild(img);
+  const bio = el('div', 'bio', `<h1>${esc(SITE.name)}</h1><div class="role">${esc(SITE.role)}</div>` + (Array.isArray(SITE.bio) ? SITE.bio : [SITE.bio]).filter(Boolean).map(p => `<p>${esc(p)}</p>`).join(''));
+  const links = (SITE.contacts || []).map(c => `<a href="${esc(c.href)}"${/^https?:/.test(c.href) ? ' target="_blank" rel="noopener"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.type] || ''}</svg><span>${esc(c.text)}</span></a>`).join('');
+  if (links) bio.appendChild(el('div', 'contacts', `<h3>Контакты</h3><div class="links">${links}</div>`));
+  const top = el('div', 'homeTop'); top.append(ph, bio);
+  const bg = el('div', 'gbg'); bg.setAttribute('aria-hidden', 'true');
+  bg.append(el('div', 'grows'), el('div', 'gshade'));
+  const sc = el('div', 'homeScroll'); sc.appendChild(top);
+  h.append(bg, sc);
+  return h;
+}
+
+// Галерея About: превью всех разделов (картинки и обложки видео), порядок случайный, задаётся один раз за загрузку страницы
+let galleryList = null;
+function getGalleryList() {
+  if (galleryList) return galleryList;
+  const list = [];
+  Object.keys(SECTIONS).forEach(k => {
+    const s = SECTIONS[k];
+    if (s.type === 'image' || s.type === 'youtube') getItems(k, s).forEach(it => { if (it.file) list.push({ s, it }); });
+  });
+  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  return (galleryList = list);
+}
+// Загрузка превью всех разделов: нужны реальные пропорции, чтобы полосы собирались без дыр и обрезки
+let gPromise = null;
+function loadGallery() {
+  if (gPromise) return gPromise;
+  const list = getGalleryList();
+  return (gPromise = new Promise(resolve => {
+    const res = new Array(list.length); let left = list.length, fin = false;
+    const finish = () => { if (fin) return; fin = true; clearTimeout(tm); resolve(res.filter(Boolean)); };
+    const tm = setTimeout(finish, 5000);   // не ждём медленные файлы дольше 5 с
+    if (!list.length) return finish();
+    list.forEach(({ s, it }, i) => {
+      const srcs = [thumbSrc(s, it.file), origSrc(s, it.file)];
+      if (it.yt) srcs.push('https://i.ytimg.com/vi/' + it.yt + '/hqdefault.jpg');
+      const im = mkImg(srcs, '', false); let d = false;
+      const one = ok => { if (d) return; d = true; if (ok && im.naturalWidth) res[i] = { src: im.currentSrc || im.src, r: im.naturalWidth / im.naturalHeight }; if (--left === 0) finish(); };
+      im.addEventListener('load', () => one(true));
+      im.addEventListener('error', () => one(false));
+      if (im.complete && im.naturalWidth) one(true);
+    });
+  }));
+}
+// Полосы: высота каждой подгоняется так, чтобы все вместе ровно заполнили экран; ширина плитки = высота × пропорция, поэтому дыр и обрезки нет.
+function fillRows(rowsEl, items, W, H) {
+  const g = 8, target = W < 700 ? 140 : 200;
+  const R = Math.max(2, Math.round((H + g) / (target + g)));
+  const wts = Array.from({ length: R }, (_, r) => 1 + 0.16 * Math.sin(r * 2.1 + 0.7));   // лёгкая разница высот для коллажа
+  const sw = wts.reduce((a, b) => a + b, 0), avail = H - g * (R - 1);
+  const speeds = [26, 34, 22, 30, 38];
+  const groups = Array.from({ length: R }, () => []);
+  items.forEach((it, i) => groups[i % R].push(it));
+  rowsEl.style.setProperty('--gg', g + 'px');
+  const out = groups.map((arr, r) => {
+    const h = avail * wts[r] / sw;
+    const seq = arr.slice(); let width = 0;
+    seq.forEach(it => { width += h * it.r + g; });
+    for (let j = (r * 3) % items.length; width < W + 60; j++) { const it = items[j % items.length]; seq.push(it); width += h * it.r + g; }   // добираем до ширины экрана повтором
+    const row = el('div', 'grow'); row.style.height = h + 'px'; if (r < R - 1) row.style.marginBottom = g + 'px';
+    const track = el('div', 'gtrack');
+    for (let c = 0; c < 2; c++) seq.forEach(it => {   // два одинаковых куска: сдвиг на -50% даёт бесшовный цикл
+      const t = el('div', 'gt'); t.style.width = (h * it.r) + 'px';
+      const im = new Image(); im.decoding = 'async'; im.alt = ''; im.draggable = false; im.src = it.src;
+      t.appendChild(im); track.appendChild(t);
+    });
+    const dur = width / speeds[r % speeds.length];
+    track.style.animationName = r % 2 === 0 ? 'gl' : 'gr';   // чётные влево, нечётные вправо
+    track.style.animationDuration = dur + 's';
+    track.style.animationDelay = (-Math.random() * dur) + 's';
+    row.appendChild(track);
+    return row;
+  });
+  rowsEl.replaceChildren(...out);
+}
+let gRO = null, gT = 0;
+function initGallery(host) {
+  if (gRO) gRO.disconnect(); clearTimeout(gT);
+  if (!host) return;
+  const rowsEl = host.querySelector('.grows');
+  loadGallery().then(items => {
+    if (!host.isConnected || !items.length) return;
+    let sig = '';
+    const go = () => {
+      const W = host.clientWidth, H = host.clientHeight;
+      if (W <= 0 || H <= 0 || W + 'x' + H === sig) return;
+      sig = W + 'x' + H; fillRows(rowsEl, items, W, H); host.dataset.ready = '1';
+    };
+    go();
+    if (window.ResizeObserver) { gRO = new ResizeObserver(() => { clearTimeout(gT); gT = setTimeout(go, 200); }); gRO.observe(host); }
+  });
+}
+
+// Движок сетки. Колонка = одна плитка (режим rows) или паттерн (режим pattern):
+//   вертикальный ролик = высокая колонка на всю высоту блока,
+//   два горизонтальных подряд = колонка из двух плиток друг над другом.
+// Всё считается по реальным пропорциям обложек, поэтому ничего не обрезается.
+const GAP = 16;
+function jCols(rs, mode) {
+  const cols = [], n = rs.length, isV = k => k >= 0 && k < n && rs[k] < 1;
+  let i = 0;
+  while (i < n) {
+    const r = rs[i];
+    if (mode !== 'pattern' || r < 1) { cols.push({ idx: [i], rs: [r], a: r, c: 0 }); i++; continue; }
+    const paired = i + 1 < n && rs[i + 1] >= 1;
+    if (paired && (isV(i - 1) || isV(i + 2))) {
+      // пара горизонтальных рядом с вертикальным: стопкой друг над другом
+      const k = 1 / (1 / r + 1 / rs[i + 1]);
+      cols.push({ idx: [i, i + 1], rs: [r, rs[i + 1]], a: k, c: -GAP * k }); i += 2;
+    } else if (!paired && (isV(i - 1) || isV(i + 1))) {
+      // одинокий горизонтальный рядом с вертикальным: половина колонки
+      cols.push({ idx: [i], rs: [r], a: r / 2, c: -GAP * r / 2, half: true }); i++;
+    } else {
+      // горизонтальные без соседних вертикальных: обычный ряд в одну строку
+      cols.push({ idx: [i], rs: [r], a: r, c: 0, free: true }); i++;
+    }
+  }
+  return cols;
+}
+// ширина колонки = a*H + c, где H = высота ряда; ряд набирается, пока высота приближается к целевой T
+function jRows(cols0, W, T, gap) {
+  const cols = cols0.slice(), rows = [], Tf = T * 0.71; let i = 0;
+  while (i < cols.length) {
+    const free = !!cols[i].free, Tr = free ? Tf : T;   // ряд из «свободных» горизонтальных имеет свою целевую высоту
+    const start = i, cs = [cols[i]]; let sa = cols[i].a, sc = cols[i].c; i++;
+    let H = (W - sc) / sa;
+    while (i < cols.length && !!cols[i].free === free) {
+      const H2 = (W - gap * cs.length - sc - cols[i].c) / (sa + cols[i].a);
+      if (Math.abs(H2 - Tr) < Math.abs(H - Tr)) { cs.push(cols[i]); sa += cols[i].a; sc += cols[i].c; H = H2; i++; } else break;
+    }
+    // ряд из одних стопок/половинок без высокой колонки выглядит нелепо: превращаем их в обычные плитки и пересчитываем
+    if (!free && !cs.some(c => !c.half && c.idx.length === 1)) {
+      const conv = [];
+      cs.forEach(c => c.idx.forEach((k, j) => conv.push({ idx: [k], rs: [c.rs[j]], a: c.rs[j], c: 0, free: true })));
+      cols.splice(start, cs.length, ...conv); i = start; continue;
+    }
+    // последний ряд не растягиваем только если в нём вертикальные; ряд из горизонтальных всегда заполняет всю ширину
+    if (!free && i >= cols.length && H > Tr) H = Tr;
+    rows.push({ cols: cs, H: Math.max(H, 100) });
+  }
+  return rows;
+}
+let jEl = null, jRAF = 0, jTimer = 0;
+const jRO = window.ResizeObserver ? new ResizeObserver(() => jSchedule()) : null;
+function jSchedule() { cancelAnimationFrame(jRAF); jRAF = requestAnimationFrame(jLayout); }
+function jInit(el0) {
+  jEl = el0; clearTimeout(jTimer); if (jRO) jRO.disconnect();
+  if (!jEl) return;
+  jEl._tiles = [...jEl.children].filter(c => c.classList.contains('tile'));
+  jEl._mode = jEl.dataset.layout || 'rows';
+  jEl._size = +jEl.dataset.size || 0;
+  jEl._sig = ''; jEl._t0 = Date.now();
+  if (jRO) jRO.observe(jEl);
+  jTimer = setTimeout(jSchedule, 2600);
+  jLayout();
+}
+function jLayout() {
+  if (!jEl || !jEl.isConnected || !jEl._tiles) return;
+  const tiles = jEl._tiles, mode = jEl._mode;
+  // в паттерн-режиме ждём, пока загрузятся все обложки (нужны пропорции), максимум 2.5 с
+  if (mode === 'pattern' && tiles.some(t => !t._ok) && Date.now() - jEl._t0 < 2500) { jEl.classList.add('pending'); return; }
+  jEl.classList.remove('pending');
+  const cs = getComputedStyle(jEl);
+  const W = Math.floor(jEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+  if (W <= 0) return;
+  let T = jEl._size || (mode === 'pattern' ? (SITE.patternHeight || 620) : (SITE.rowHeight || 440));
+  if (W < 700) T = Math.min(T, mode === 'pattern' ? 460 : 260);
+  const rows = jRows(jCols(tiles.map(t => t._r || 16 / 9), mode), W, T, GAP);
+  const sig = rows.map(r => r.cols.map(c => c.idx.join('+') + (c.half ? 'h' : '')).join(',')).join('|');
+  if (sig !== jEl._sig) {
+    jEl._sig = sig; jEl._colEls = [];
+    const els = rows.map(r => {
+      const d = el('div', 'jrow'); d.style.gap = GAP + 'px'; d.style.marginBottom = GAP + 'px';
+      r.cols.forEach(c => {
+        const cd = el('div', 'jcol'); cd.style.gap = GAP + 'px';
+        c.idx.forEach(i => cd.appendChild(tiles[i]));
+        d.appendChild(cd); jEl._colEls.push(cd);
+      });
+      return d;
+    });
+    jEl.replaceChildren(...els);
+  }
+  let k = 0;
+  rows.forEach(r => r.cols.forEach(c => {
+    const w = c.a * r.H + c.c;
+    jEl._colEls[k++].style.width = w + 'px';
+    c.idx.forEach(i => { tiles[i].style.height = (w / (tiles[i]._r || 16 / 9)) + 'px'; });
+  }));
+}
+function hookRatio(t, im) {
+  t._r = 16 / 9; t._ok = false;
+  const done = () => { if (im.naturalWidth) t._r = im.naturalWidth / im.naturalHeight; t._ok = true; t.classList.add('ready'); jSchedule(); };
+  im.addEventListener('load', done);
+  im.addEventListener('error', () => { t._ok = true; t.classList.add('ready'); jSchedule(); });
+  if (im.complete && im.naturalWidth) done();
+}
+
+// Три версии картинки: оригинал, _thumbs (для плиток) и _view (для просмотрщика).
+// Папки _thumbs и _view создаёт update_content.bat. Если их нет, берётся оригинал.
+const baseName = f => f.replace(/\.[^.]+$/, '');
+const origSrc = (s, f) => enc(s.folder + '/' + f);
+const thumbSrc = (s, f) => enc(s.folder + '/_thumbs/' + baseName(f) + '.jpg');
+const viewSrc = (s, f) => enc(s.folder + '/_view/' + baseName(f) + '.jpg');
+function mkImg(srcs, alt, lazy) {
+  const im = new Image(); im.decoding = 'async'; if (lazy) im.loading = 'lazy'; im.alt = alt;
+  let k = 0;
+  im.addEventListener('error', e => { if (++k < srcs.length) { e.stopImmediatePropagation(); im.src = srcs[k]; } });
+  im.src = srcs[0];
+  return im;
+}
+
+// Фоновая подгрузка: пока человек на заставке и идёт эффект рендера, подтягиваем фото и превью всех разделов
+let preloaded = false;
+function preloadAll() {
+  if (preloaded) return; preloaded = true;
+  if (navigator.connection && navigator.connection.saveData) return;
+  const first = location.hash.slice(1);
+  const keys = [...new Set([first, ...NAV_ORDER])].filter(k => SECTIONS[k]);
+  const urls = [SITE.photo];
+  keys.forEach(k => { const s = SECTIONS[k]; if (s.type === 'image' || s.type === 'youtube') getItems(k, s).forEach(it => it.file && urls.push(thumbSrc(s, it.file))); });
+  let active = 0;
+  (function pump() {
+    while (active < 3 && urls.length) {
+      const im = new Image(); im.decoding = 'async'; im.src = urls.shift(); active++;
+      const fin = () => { active--; pump(); };
+      (im.decode ? im.decode() : Promise.resolve()).then(fin, fin);
+    }
+  })();
+}
+
+function tileFor(s, it, idx, items) {
+  const t = el('button', 'tile');
+  const title = it.title || nameOf(it.file || it.folder);
+  if (s.type === 'image') {
+    t.appendChild(mkImg([thumbSrc(s, it.file), origSrc(s, it.file)], title, true));
+    t.onclick = () => openGallery(s, items, idx);
+  } else if (s.type === 'youtube') {
+    t.appendChild(mkImg([thumbSrc(s, it.file), origSrc(s, it.file), 'https://i.ytimg.com/vi/' + it.yt + '/hqdefault.jpg'], title, false));
+    t.insertAdjacentHTML('beforeend', '<span class="playicon"><span><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span></span>');
+    t.onclick = () => openGallery(s, items, idx);
+  } else if (s.type === 'video') {
+    const src = enc(s.folder + '/' + it.file);
+    t.innerHTML = `<video muted loop playsinline preload="metadata" src="${src}#t=0.5"></video><span class="play">video</span>`;
+    const v = t.querySelector('video');
+    t.onmouseenter = () => v.play().catch(() => {});
+    t.onmouseleave = () => { v.pause(); v.currentTime = 0.5; };
+    t.onclick = () => openLB(`<video src="${src}" controls autoplay></video>`);
+  } else {
+    const base = s.folder + '/' + it.folder;
+    const thumb = it.thumb ? `<img loading="lazy" src="${enc(base + '/' + it.thumb)}" alt="${esc(title)}">` : `<div style="height:100%;display:grid;place-items:center;color:var(--muted)">${esc(title)}</div>`;
+    t.innerHTML = thumb + `<span class="play">interactive</span>`;
+    t.onclick = () => openLB(`<iframe src="${enc(base)}/index.html" allowfullscreen allow="fullscreen; gamepad; autoplay"></iframe>`);
+  }
+  t.appendChild(el('span', 'cap', esc(title) + (it.year ? ` <small>${it.year}</small>` : '')));
+  const im = t.querySelector('img');
+  if (im && (s.type === 'image' || s.type === 'youtube')) hookRatio(t, im);
+  return t;
+}
+
+function renderSection(key) {
+  const s = SECTIONS[key];
+  const w = el('section'); w.id = 'section';
+  const tiles = el('div'); tiles.id = 'tiles';
+  if (s.type === 'image' || s.type === 'youtube') tiles.classList.add('justified');
+  tiles.dataset.layout = s.layout || (s.type === 'youtube' ? 'pattern' : 'rows');
+  if (s.size) tiles.dataset.size = s.size;
+  const items = getItems(key, s);
+  if (!items.length) tiles.appendChild(el('div', 'empty', s.type === 'image' || s.type === 'youtube'
+    ? `Пока пусто. Положите JPG в ${esc(s.folder)} и запустите update_content.bat`
+    : `Пока пусто. Добавьте работы в SECTIONS.${key}.items и положите файлы в ${esc(s.folder)}`));
+  items.forEach((it, i) => tiles.appendChild(tileFor(s, it, i, items)));
+  const chips = a => `<div class="chips">${a.map(x => `<span class="chip">${esc(x)}</span>`).join('')}</div>`;
+  const intro = el('div', null, `<h2>${esc(s.title)}</h2><p>${esc(s.desc)}</p>`); intro.id = 'intro';
+  const main = el('div'); main.id = 'main'; main.append(intro, tiles);
+  const info = el('aside', null, `<h3>Софт и скилы</h3>${chips(s.skills)}<h3>Специализация</h3>${chips(s.stack)}`);
+  info.id = 'info';
+  w.append(main, info);
+  return w;
+}
+
+// Эффект «рендера» по кнопке заставки: бакеты проявляются от центра видимой части галереи, шум уходит как при денойзинге.
+// Работает только поверх галереи-фона на About (host = .gbg). Стартует, когда галерея выложена и попала в экран.
+function renderIn(host) {
+  preloadAll();
+  if (!host || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none';
+  host.appendChild(cv);
+  const g = cv.getContext('2d');
+  if (!g) { cv.remove(); return; }
+  const nc = document.createElement('canvas'); nc.width = nc.height = 128;
+  const ng = nc.getContext('2d'), id = ng.createImageData(128, 128);
+  for (let i = 0; i < id.data.length; i += 4) { const v = 80 + Math.random() * 150 | 0; id.data[i] = id.data[i + 1] = id.data[i + 2] = v; id.data[i + 3] = 255; }
+  ng.putImageData(id, 0, 0);
+  const pat = g.createPattern(nc, 'repeat');
+  const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#7cc4d9';
+  const D = 2600, CD = 260;
+  let W = 0, H = 0, S = 90, cells = [], n = 0, t0 = 0, started = false, vis = false;
+
+  // размеры холста и сетка бакетов считаем заново, если галерея изменила размер
+  function build() {
+    W = host.clientWidth; H = host.clientHeight;
+    if (W <= 0 || H <= 0) return false;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (W * H * dpr * dpr > 8e6) dpr = Math.sqrt(8e6 / (W * H));
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    S = Math.min(140, Math.max(70, Math.round(W / 12)));
+    // центр волны: середина той части галереи, что сейчас видна на экране
+    const r = host.getBoundingClientRect(), vt = Math.max(r.top, 0), vb = Math.min(r.bottom, innerHeight);
+    const ox = W / 2, oy = vb > vt ? (vt + vb) / 2 - r.top : H / 2;
+    const cols = Math.ceil(W / S), rows = Math.ceil(H / S);
+    cells = [];
+    for (let r2 = 0; r2 < rows; r2++) for (let c = 0; c < cols; c++)
+      cells.push({ x: c * S, y: r2 * S, d: Math.hypot(c * S + S / 2 - ox, r2 * S + S / 2 - oy) / S + Math.random() * 1.2 });
+    cells.sort((a, b) => a.d - b.d);
+    n = cells.length;
+    return true;
+  }
+  function cover() { if (build()) { g.fillStyle = '#1a1c1f'; g.fillRect(0, 0, W, H); } }
+
+  function frame(now) {
+    if (!host.isConnected) { cv.remove(); return; }
+    if ((host.clientWidth !== W || host.clientHeight !== H) && !build()) { requestAnimationFrame(frame); return; }
+    const t = now - t0;
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = '#1a1c1f'; g.fillRect(0, 0, W, H);
+    let done = 0;
+    for (let i = 0; i < n; i++) {
+      const c = cells[i], p = (t - i / n * (D - CD)) / CD;
+      if (p >= 1) { g.clearRect(c.x, c.y, S, S); done++; }
+      else if (p >= 0) {
+        g.clearRect(c.x, c.y, S, S);
+        g.save(); g.beginPath(); g.rect(c.x, c.y, S, S); g.clip();
+        const rx = Math.random() * 128, ry = Math.random() * 128;
+        g.translate(rx, ry); g.globalAlpha = .6 * (1 - p); g.fillStyle = pat; g.fillRect(c.x - rx, c.y - ry, S, S);
+        g.restore();
+        g.strokeStyle = accent; g.lineWidth = 2; const L = S * .2, x = c.x + 1, y = c.y + 1, e = S - 2;
+        g.beginPath();
+        g.moveTo(x, y + L); g.lineTo(x, y); g.lineTo(x + L, y);
+        g.moveTo(x + e - L, y); g.lineTo(x + e, y); g.lineTo(x + e, y + L);
+        g.moveTo(x + e, y + e - L); g.lineTo(x + e, y + e); g.lineTo(x + e - L, y + e);
+        g.moveTo(x + L, y + e); g.lineTo(x, y + e); g.lineTo(x, y + e - L);
+        g.stroke();
+      }
+    }
+    const pct = Math.min(100, Math.round(done / n * 100));
+    g.fillStyle = 'rgba(20,22,24,.88)'; g.fillRect(16, 16, 168, 28);
+    g.fillStyle = accent; g.font = '12px ui-monospace, Consolas, monospace'; g.textBaseline = 'middle';
+    g.fillText('RENDERING  ' + String(pct).padStart(3, ' ') + '%', 28, 30);
+    g.fillRect(0, 0, W * pct / 100, 3);
+    if (done < n) requestAnimationFrame(frame); else cv.remove();
+  }
+
+  // до старта галерея закрыта тёмным кадром; старт, когда мозаика выложена и хоть часть её видна
+  cover();
+  let io = null;
+  if ('IntersectionObserver' in window) {
+    io = new IntersectionObserver(es => { vis = es[es.length - 1].isIntersecting; }, { rootMargin: '0px 0px -80px 0px' });
+    io.observe(host);
+  } else vis = true;
+  const timer = setInterval(() => {
+    if (!host.isConnected) { clearInterval(timer); if (io) io.disconnect(); cv.remove(); return; }
+    if (started || !vis || host.dataset.ready !== '1' || host.clientHeight < 50) return;
+    started = true; clearInterval(timer); if (io) io.disconnect();
+    t0 = performance.now(); build(); requestAnimationFrame(frame);
+  }, 80);
+}
+
+// ---------- Данные из site.json ----------
+// По http(s) читается напрямую site.json. При открытии файла с диска браузер это запрещает,
+// поэтому запасной вариант: копия внутри Content/manifest.js (её обновляет update_content.bat).
+let ready = false;
+function normalize() {
+  Object.values(SECTIONS).forEach(s => { s.title = s.title || s.label; s.desc = s.desc || ''; s.skills = s.skills || []; s.stack = s.stack || []; });
+}
+async function loadData() {
+  let d = null;
+  try { const r = await fetch('site.json', { cache: 'no-store' }); if (r.ok) d = await r.json(); } catch (e) {}
+  if (!d && window.SITE_DATA) d = window.SITE_DATA;
+  if (!d) console.warn('site.json не найден: запустите update_content.bat или откройте сайт через сервер');
+  else {
+    const st = d.site || {};
+    ['name', 'role', 'bio', 'contacts'].forEach(k => { if (st[k] != null) SITE[k] = st[k]; });
+    Object.entries(d.sections || {}).forEach(([k, v]) => {
+      if (!SECTIONS[k] || !v) return;
+      ['label', 'title', 'desc', 'skills', 'stack', 'size', 'layout'].forEach(f => { if (v[f] != null) SECTIONS[k][f] = v[f]; });
+    });
+  }
+  normalize();
+  nav.querySelectorAll('.item').forEach(b => { const s = SECTIONS[b.dataset.key]; if (s) b.querySelector('span').textContent = s.label; });
+  ready = true;
+}
+
+function route() {
+  if (!ready) return;
+  const fromSplash = !$('#splash').classList.contains('hidden');
+  const key = location.hash.slice(1);
+  if (!key) { $('#splash').classList.remove('hidden'); $('#app').classList.add('hidden'); return; }
+  $('#splash').classList.add('hidden'); $('#app').classList.remove('hidden');
+  const k = SECTIONS[key] ? key : 'home';
+  const view = $('#view'); view.replaceChildren(k === 'home' ? renderHome() : renderSection(k));
+  nav.querySelectorAll('.item').forEach(b => b.classList.toggle('active', b.dataset.key === k));
+  closeLB();
+  jInit(view.querySelector('#tiles.justified'));
+  if (k === 'home') initGallery(view.querySelector('.gbg'));
+  if (fromSplash) renderIn(k === 'home' ? view.querySelector('.gbg') : null);
+}
+$('#enter').onclick = () => go('home');
+window.addEventListener('hashchange', route);
+
+// Lightbox
+let gal = null;
+function openLB(html) { gal = null; $('#lb').classList.remove('gallery'); $('#lb .stage').innerHTML = html; $('#lb').classList.remove('hidden'); }
+function closeLB() { gal = null; $('#lb').classList.add('hidden'); $('#lb').classList.remove('gallery'); $('#lb .stage').innerHTML = ''; }
+function openGallery(s, items, i) { gal = { s, items, i }; $('#lb').classList.add('gallery'); $('#lb').classList.remove('hidden'); showImg(); }
+function showImg() {
+  const { s, items, i } = gal, it = items[i];
+  const src = enc(s.folder + '/' + it.file);
+  const a = $('#lb .o');
+  if (it.yt) {
+    $('#lb .stage').innerHTML = `<iframe class="yt" src="https://www.youtube.com/embed/${it.yt}?autoplay=1&rel=0" title="${esc(it.title)}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    a.href = 'https://www.youtube.com/watch?v=' + it.yt; a.hidden = false;
+  } else {
+    $('#lb .stage').innerHTML = `<img src="${viewSrc(s, it.file)}" alt="${esc(it.title)}">`;
+    const vi = $('#lb .stage img'); vi.addEventListener('error', () => { if (!vi._fb) { vi._fb = 1; vi.src = src; } });
+    a.hidden = true;
+  }
+  $('#lb .t').textContent = it.title;
+  $('#lb .y').textContent = it.year || '';
+  $('#lb .n').textContent = `${i + 1} / ${items.length}`;
+  [i - 1, i + 1].forEach(k => { if (items[k] && !items[k].yt) new Image().src = viewSrc(s, items[k].file); });
+}
+function step(d) { if (!gal) return; gal.i = (gal.i + d + gal.items.length) % gal.items.length; showImg(); }
+$('#lb .prev').onclick = () => step(-1);
+$('#lb .next').onclick = () => step(1);
+let tx = null;
+$('#lb').addEventListener('touchstart', e => { tx = e.touches[0].clientX; }, { passive: true });
+$('#lb').addEventListener('touchend', e => { if (tx == null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) step(d < 0 ? 1 : -1); tx = null; });
+$('#lb .close').onclick = closeLB;
+$('#lb').addEventListener('click', e => { if (e.target.id === 'lb' || e.target.classList.contains('stage')) closeLB(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeLB(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); });
+
+loadData().then(() => { route(); setTimeout(preloadAll, 250); });
+</script>
+</body>
+</html>
